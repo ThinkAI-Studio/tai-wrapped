@@ -1,0 +1,43 @@
+{
+  "name": "tai-wrapped",
+  "version": "0.1.0",
+  "description": "Local-first Spotify Wrapped CLI & MCP server for AI coding agents (Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, Cline, Cursor, Aider).",
+  "type": "module",
+  "license": "MIT",
+  "author": "ThinkAI Studio",
+  "bin": {
+    "tai-wrapped": "./bin/tai-wrapped.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/tai-wrapped.mjs",
+    "mcp": "node ./bin/tai-wrapped.mjs mcp",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "spotify-wrapped",
+    "ai-coding-agents",
+    "mcp",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "opencode",
+    "gemini-cli",
+    "telemetry"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThinkAI-Studio/tai-wrapped.git"
+  },
+  "homepage": "https://thinkai.id.vn/wrapped"
+}
