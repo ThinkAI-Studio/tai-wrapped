@@ -181,3 +181,105 @@ test("MCP stdio server completes initialize, tools/list, and get_wrapped_summary
     await fsp.rm(home, { recursive: true, force: true });
   }
 });
+
+test("MCP stdio server supports --mcp alias, Content-Length framing, resources/prompts lists, and EOF flush", async () => {
+  const home = await createFixtureHome();
+  try {
+    const binPath = path.resolve("./bin/tai-wrapped.mjs");
+
+    // 1. Content-Length framed round-trip with --mcp
+    const clResult = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [binPath, "--mcp"], {
+        env: { ...process.env, HOME: home, GEMINI_CLI_HOME: path.join(home, ".gemini") },
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      const outChunks = [];
+      const errChunks = [];
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error("Timed out in Content-Length MCP test"));
+      }, 5000);
+
+      child.stdout.on("data", (c) => outChunks.push(c));
+      child.stderr.on("data", (c) => errChunks.push(c));
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        resolve({
+          code,
+          stdout: Buffer.concat(outChunks).toString("utf8"),
+          stderr: Buffer.concat(errChunks).toString("utf8"),
+        });
+      });
+
+      const msgs = [
+        { jsonrpc: "2.0", id: 10, method: "initialize", params: { protocolVersion: "2024-11-05" } },
+        { jsonrpc: "2.0", id: 11, method: "resources/list", params: {} },
+        { jsonrpc: "2.0", id: 12, method: "prompts/list", params: {} },
+        { jsonrpc: "2.0", id: 13, method: "tools/list", params: {} },
+      ];
+      for (const m of msgs) {
+        const s = JSON.stringify(m);
+        child.stdin.write(`Content-Length: ${Buffer.byteLength(s, "utf8")}\r\n\r\n${s}`);
+      }
+      child.stdin.end();
+    });
+
+    assert.equal(clResult.code, 0);
+    assert.equal(clResult.stderr, "");
+    const decoded = [];
+    let rest = clResult.stdout;
+    while (rest.length > 0) {
+      const sep = rest.indexOf("\r\n\r\n");
+      assert.notEqual(sep, -1, `Expected Content-Length header in: ${rest}`);
+      const lenMatch = /Content-Length:\s*(\d+)/i.exec(rest.slice(0, sep));
+      assert.ok(lenMatch);
+      const byteLen = Number(lenMatch[1]);
+      const bodyStart = sep + 4;
+      const buf = Buffer.from(rest.slice(bodyStart), "utf8");
+      decoded.push(JSON.parse(buf.subarray(0, byteLen).toString("utf8")));
+      rest = buf.subarray(byteLen).toString("utf8");
+    }
+    const byId = new Map(decoded.map((r) => [r.id, r]));
+    assert.equal(byId.get(10).result.serverInfo.version, "0.1.1");
+    assert.deepEqual(byId.get(11).result.resources, []);
+    assert.deepEqual(byId.get(12).result.prompts, []);
+    assert.equal(byId.get(13).result.tools.length, 3);
+
+    // 2. Piped single-shot NDJSON tools/call flushes completely before exit on EOF
+    const pipedResult = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [binPath, "mcp"], {
+        env: { ...process.env, HOME: home, GEMINI_CLI_HOME: path.join(home, ".gemini") },
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      let stdout = "";
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error("Timed out waiting for EOF flush on tools/call"));
+      }, 5000);
+      child.stdout.on("data", (c) => {
+        stdout += c.toString("utf8");
+      });
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        resolve({ code, stdout });
+      });
+
+      child.stdin.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 99,
+          method: "tools/call",
+          params: { name: "get_wrapped_summary", arguments: { year: 2026 } },
+        }) + "\n"
+      );
+    });
+
+    assert.equal(pipedResult.code, 0);
+    const callResp = JSON.parse(pipedResult.stdout.trim());
+    assert.equal(callResp.id, 99);
+    const summary = JSON.parse(callResp.result.content[0].text);
+    assert.equal(summary.totalTurns, 7);
+  } finally {
+    await fsp.rm(home, { recursive: true, force: true });
+  }
+});

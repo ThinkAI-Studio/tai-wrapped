@@ -17,26 +17,35 @@ Zero external runtime dependencies (`"dependencies": {}`), 100% offline JSONL/SQ
 | **Cursor Agent** | `~/.cursor/projects/*/agent-transcripts/*.jsonl` |
 | **Aider** | `~/.aider.chat.history.md` & `<cwd>/.aider.chat.history.md` |
 
-## Zero-Install Quick Start
+## Recommended Local Install (Sandbox-Safe, No `git` Required)
 
-Run directly via `npx` (Node.js >= 20, read-only):
+Install once into `~/.local/share/tai-wrapped` and `~/.local/bin/tai-wrapped`:
 
 ```bash
-npx -y github:ThinkAI-Studio/tai-wrapped --year 2026 --html ./tai-wrapped-2026.html
+curl -fsSL https://raw.githubusercontent.com/ThinkAI-Studio/tai-wrapped/main/install.sh | sh
+node "$HOME/.local/share/tai-wrapped/bin/tai-wrapped.mjs" --year 2026 --html ./tai-wrapped-2026.html --json
+```
+
+> Why local install instead of `npx github:...`? Sandboxed agent CLIs such as Codex CLI often block outbound `git` subprocesses inside `npx github:`, causing silent `exit 128` failures. Installing from the HTTPS tarball runs **100% offline (~45ms startup)** afterwards.
+
+HTTPS tarball fallback via `npx` (no `git` binary needed):
+
+```bash
+npx -y https://codeload.github.com/ThinkAI-Studio/tai-wrapped/tar.gz/refs/heads/main --year 2026 --html ./tai-wrapped-2026.html
 ```
 
 Or paste the ready-to-run **Agent Prompt** from [thinkai.id.vn/wrapped](https://thinkai.id.vn/wrapped) straight into Claude Code, Codex, Antigravity, OpenCode, or Cursor.
 
 ## MCP Server Configuration (`stdio`)
 
-Register once in your agent MCP settings:
+Supports both NDJSON (`\n`) and `Content-Length` stdio framing, plus `mcp` and `--mcp`:
 
 ```json
 {
   "mcpServers": {
     "tai-wrapped": {
-      "command": "npx",
-      "args": ["-y", "github:ThinkAI-Studio/tai-wrapped", "mcp"]
+      "command": "node",
+      "args": ["/home/YOUR_USER/.local/share/tai-wrapped/bin/tai-wrapped.mjs", "mcp"]
     }
   }
 }

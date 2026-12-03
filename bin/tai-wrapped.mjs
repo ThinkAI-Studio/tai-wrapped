@@ -7,7 +7,7 @@ import { computeWrappedSummary, formatTerminalSummary } from "../src/metrics.mjs
 import { renderWrappedHtml } from "../src/render-html.mjs";
 import { startMcpServer } from "../src/mcp.mjs";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 function printHelp() {
   process.stdout.write(`tai-wrapped v${VERSION} — Local-first Spotify Wrapped CLI & MCP for AI coding agents
@@ -43,7 +43,7 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "mcp") {
+    if (a === "mcp" || a === "--mcp") {
       opts.mode = "mcp";
     } else if (a === "-h" || a === "--help") {
       opts.help = true;

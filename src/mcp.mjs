@@ -1,6 +1,5 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
-import readline from "node:readline";
 import { collectAllTurns } from "./adapters.mjs";
 import { computeWrappedSummary } from "./metrics.mjs";
 import { renderWrappedHtml } from "./render-html.mjs";
@@ -57,12 +56,18 @@ const TOOLS = [
   },
 ];
 
-function send(msg) {
-  process.stdout.write(`${JSON.stringify(msg)}\n`);
+function sendMessage(msg, useContentLength) {
+  const json = JSON.stringify(msg);
+  if (useContentLength) {
+    const byteLength = Buffer.byteLength(json, "utf8");
+    process.stdout.write(`Content-Length: ${byteLength}\r\n\r\n${json}`);
+  } else {
+    process.stdout.write(`${json}\n`);
+  }
 }
 
-function sendError(id, code, message) {
-  send({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+function sendError(id, code, message, useContentLength) {
+  sendMessage({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, useContentLength);
 }
 
 async function runWrappedQuery(args = {}) {
@@ -134,22 +139,35 @@ async function handleToolCall(name, args) {
   throw new Error(`Unknown tool: ${name}`);
 }
 
-export function startMcpServer({ version = "0.1.0" } = {}) {
-  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+export function startMcpServer({ version = "0.1.1" } = {}) {
+  let buffer = Buffer.alloc(0);
+  let preferContentLength = false;
+  let stdinEnded = false;
+  const inFlight = new Set();
 
-  rl.on("line", async (line) => {
-    const trimmed = line.trim();
-    if (!trimmed) return;
+  function maybeExitOnDrain() {
+    if (stdinEnded && inFlight.size === 0) {
+      // Wait one tick so stdout buffers flush completely on piped exits.
+      setImmediate(() => process.exit(0));
+    }
+  }
+
+  async function dispatchPayload(rawJson, useContentLength) {
     let req;
     try {
-      req = JSON.parse(trimmed);
+      req = JSON.parse(rawJson);
     } catch {
-      sendError(null, -32700, "Parse error");
+      sendError(null, -32700, "Parse error", useContentLength);
+      return;
+    }
+
+    if (!req || typeof req !== "object") {
+      sendError(null, -32600, "Invalid Request", useContentLength);
       return;
     }
 
     const { id, method, params } = req;
-    if (method === "notifications/initialized" || id === undefined) {
+    if (id === undefined || (typeof method === "string" && method.startsWith("notifications/"))) {
       return;
     }
 
@@ -157,37 +175,134 @@ export function startMcpServer({ version = "0.1.0" } = {}) {
       if (method === "initialize") {
         const protocolVersion =
           typeof params?.protocolVersion === "string" ? params.protocolVersion : "2024-11-05";
-        send({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion,
-            capabilities: { tools: {} },
-            serverInfo: { name: "tai-wrapped", version },
+        sendMessage(
+          {
+            jsonrpc: "2.0",
+            id,
+            result: {
+              protocolVersion,
+              capabilities: { tools: {} },
+              serverInfo: { name: "tai-wrapped", version },
+            },
           },
-        });
+          useContentLength
+        );
         return;
       }
 
       if (method === "ping") {
-        send({ jsonrpc: "2.0", id, result: {} });
+        sendMessage({ jsonrpc: "2.0", id, result: {} }, useContentLength);
         return;
       }
 
       if (method === "tools/list") {
-        send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
+        sendMessage({ jsonrpc: "2.0", id, result: { tools: TOOLS } }, useContentLength);
+        return;
+      }
+
+      if (method === "resources/list") {
+        sendMessage({ jsonrpc: "2.0", id, result: { resources: [] } }, useContentLength);
+        return;
+      }
+
+      if (method === "prompts/list") {
+        sendMessage({ jsonrpc: "2.0", id, result: { prompts: [] } }, useContentLength);
         return;
       }
 
       if (method === "tools/call") {
         const result = await handleToolCall(params?.name, params?.arguments || {});
-        send({ jsonrpc: "2.0", id, result });
+        sendMessage({ jsonrpc: "2.0", id, result }, useContentLength);
         return;
       }
 
-      sendError(id, -32601, `Method not found: ${method}`);
+      sendError(id, -32601, `Method not found: ${method}`, useContentLength);
     } catch (err) {
-      sendError(id, -32603, err instanceof Error ? err.message : "Internal error");
+      sendError(id, -32603, err instanceof Error ? err.message : "Internal error", useContentLength);
     }
+  }
+
+  function scheduleDispatch(rawJson, useContentLength) {
+    const task = dispatchPayload(rawJson, useContentLength).finally(() => {
+      inFlight.delete(task);
+      maybeExitOnDrain();
+    });
+    inFlight.add(task);
+  }
+
+  function drainBuffer() {
+    while (buffer.length > 0) {
+      // Skip leading ASCII whitespace/newlines between messages
+      let offset = 0;
+      while (
+        offset < buffer.length &&
+        (buffer[offset] === 0x20 || buffer[offset] === 0x09 || buffer[offset] === 0x0d || buffer[offset] === 0x0a)
+      ) {
+        offset++;
+      }
+      if (offset > 0) {
+        buffer = buffer.subarray(offset);
+      }
+      if (buffer.length === 0) break;
+
+      const head = buffer.subarray(0, Math.min(buffer.length, 32)).toString("ascii");
+      if (/^Content-Length:/i.test(head)) {
+        const crlfSep = buffer.indexOf("\r\n\r\n");
+        const lfSep = buffer.indexOf("\n\n");
+        let sepIndex = -1;
+        let sepLen = 0;
+        if (crlfSep !== -1 && (lfSep === -1 || crlfSep < lfSep)) {
+          sepIndex = crlfSep;
+          sepLen = 4;
+        } else if (lfSep !== -1) {
+          sepIndex = lfSep;
+          sepLen = 2;
+        }
+        if (sepIndex === -1) break;
+
+        const headerText = buffer.subarray(0, sepIndex).toString("ascii");
+        const match = /Content-Length:\s*(\d+)/i.exec(headerText);
+        if (!match) {
+          buffer = buffer.subarray(sepIndex + sepLen);
+          continue;
+        }
+        const contentLength = Number(match[1]);
+        const totalNeeded = sepIndex + sepLen + contentLength;
+        if (buffer.length < totalNeeded) break;
+
+        preferContentLength = true;
+        const body = buffer.subarray(sepIndex + sepLen, totalNeeded).toString("utf8");
+        buffer = buffer.subarray(totalNeeded);
+        scheduleDispatch(body, true);
+        continue;
+      }
+
+      // Newline-delimited JSON mode
+      const nlIndex = buffer.indexOf("\n");
+      if (nlIndex === -1) break;
+      const line = buffer.subarray(0, nlIndex).toString("utf8").trim();
+      buffer = buffer.subarray(nlIndex + 1);
+      if (line) {
+        scheduleDispatch(line, preferContentLength);
+      }
+    }
+  }
+
+  process.stdin.on("data", (chunk) => {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, "utf8");
+    buffer = Buffer.concat([buffer, buf]);
+    drainBuffer();
   });
+
+  process.stdin.on("end", () => {
+    const trailing = buffer.toString("utf8").trim();
+    if (trailing && !/^Content-Length:/i.test(trailing)) {
+      buffer = Buffer.alloc(0);
+      scheduleDispatch(trailing, preferContentLength);
+    }
+    stdinEnded = true;
+    maybeExitOnDrain();
+  });
+
+  process.stdin.resume();
 }
