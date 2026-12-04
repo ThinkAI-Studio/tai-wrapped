@@ -132,6 +132,12 @@ test("collectAllTurns aggregates 7+ file-based agents accurately without double 
     assert.ok(html.includes('data-theme="cobalt"'));
     assert.ok(html.includes('data-device="desktop"'));
     assert.ok(html.includes('data-set-device="mobile"'));
+    assert.ok(html.includes(">Desktop</button>"));
+    assert.ok(html.includes(">Mobile</button>"));
+    assert.ok(html.includes("NEO-RUSTIC · HANDMADE EDITION"));
+    assert.ok(html.includes("F4EDE4"));
+    assert.ok(!html.includes("GUMROAD"));
+    assert.ok(!html.includes("iPhone 18 Pro Max"));
     assert.ok(html.includes("NO 00001") && html.includes("NO 00002"));
     assert.ok(html.includes("MINH"));
     assert.ok(html.includes("#0052FF"));
