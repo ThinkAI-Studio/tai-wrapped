@@ -46,6 +46,17 @@ function classifyChronotype(hourly) {
   return "Full-Cycle Builder";
 }
 
+const AGENT_DISPLAY_NAMES = {
+  claude: "CLAUDE",
+  agy: "ANTIGRAVITY",
+  codex: "CODEX",
+  opencode: "OPENCODE",
+  gemini: "GEMINI",
+  cursor: "CURSOR",
+  cline: "CLINE",
+  aider: "AIDER",
+};
+
 function classifyArchetype({ cacheRatioPct, agentCount, totalTools, totalTurns }) {
   if (cacheRatioPct >= 65) return "Cache Whisperer";
   if (agentCount >= 3) return "Multi-Agent Commander";
@@ -159,9 +170,15 @@ export function computeWrappedSummary(turns, meta = {}) {
     totalTurns: turns.length,
   });
 
+  const topAgentRaw = agentBreakdown[0]?.agent || "claude";
+  const bestEmployee = AGENT_DISPLAY_NAMES[topAgentRaw] || topAgentRaw.toUpperCase();
+  const userName = typeof meta.userName === "string" && meta.userName.trim() ? meta.userName.trim() : "Builder";
+
   return {
     generatedAt: new Date().toISOString(),
     periodLabel: meta.periodLabel || String(new Date().getFullYear()),
+    userName,
+    bestEmployee,
     detectedAgents: meta.detectedAgents || agentBreakdown.map((a) => a.agent),
     totalSessions: sessions.size,
     totalTurns: turns.length,

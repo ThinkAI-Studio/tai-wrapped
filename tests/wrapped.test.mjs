@@ -114,6 +114,7 @@ test("collectAllTurns aggregates 7+ file-based agents accurately without double 
   try {
     const res = await collectAllTurns({ homeDir: home, year: 2026, anonymous: true, cwd: home });
     assert.equal(res.turns.length, 7);
+    assert.equal(res.userName, "Builder");
     assert.deepEqual(res.detectedAgents, ["agy", "aider", "claude", "cline", "codex", "cursor", "gemini"]);
     assert.ok(res.turns.every((t) => !t.projectLabel.includes("secret-repo")));
 
@@ -124,11 +125,25 @@ test("collectAllTurns aggregates 7+ file-based agents accurately without double 
     assert.equal(summary.longestStreak, 7);
     assert.equal(summary.tokenTotals.cacheRead, 7900);
     assert.equal(summary.archetype, "Cache Whisperer");
+    assert.ok(summary.bestEmployee.length > 0);
 
-    const html = renderWrappedHtml(summary);
+    const customNamedSummary = computeWrappedSummary(res.turns, { ...res, userName: "Minh" });
+    const html = renderWrappedHtml(customNamedSummary);
+    assert.ok(html.includes('data-theme="cobalt"'));
+    assert.ok(html.includes('data-device="desktop"'));
+    assert.ok(html.includes('data-set-device="mobile"'));
+    assert.ok(html.includes("NO 00001") && html.includes("NO 00002"));
+    assert.ok(html.includes("MINH"));
+    assert.ok(html.includes("#0052FF"));
+    assert.ok(html.includes('data-set-theme="obsidian"'));
+    assert.ok(html.includes('id="confetti-canvas"'));
+    assert.ok(html.includes('data-count='));
     assert.ok(html.includes('data-slide="0"') && html.includes('data-slide="5"'));
     assert.ok(!html.includes("https://cdn."));
     assert.ok(!html.includes("<script src="));
+
+    const customHtml = renderWrappedHtml(summary, { theme: "obsidian" });
+    assert.ok(customHtml.includes('data-theme="obsidian"'));
   } finally {
     await fsp.rm(home, { recursive: true, force: true });
   }
@@ -240,7 +255,7 @@ test("MCP stdio server supports --mcp alias, Content-Length framing, resources/p
       rest = buf.subarray(byteLen).toString("utf8");
     }
     const byId = new Map(decoded.map((r) => [r.id, r]));
-    assert.equal(byId.get(10).result.serverInfo.version, "0.1.1");
+    assert.equal(byId.get(10).result.serverInfo.version, "0.3.0");
     assert.deepEqual(byId.get(11).result.resources, []);
     assert.deepEqual(byId.get(12).result.prompts, []);
     assert.equal(byId.get(13).result.tools.length, 3);
@@ -279,6 +294,40 @@ test("MCP stdio server supports --mcp alias, Content-Length framing, resources/p
     assert.equal(callResp.id, 99);
     const summary = JSON.parse(callResp.result.content[0].text);
     assert.equal(summary.totalTurns, 7);
+
+    // 3. MCP export_wrapped_story renders high-contrast Light Cobalt HTML story
+    const outHtml = path.join(home, "wrapped-export.html");
+    const exportResult = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [binPath, "mcp"], {
+        env: { ...process.env, HOME: home, GEMINI_CLI_HOME: path.join(home, ".gemini") },
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      let stdout = "";
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error("Timed out waiting for export_wrapped_story"));
+      }, 5000);
+      child.stdout.on("data", (c) => {
+        stdout += c.toString("utf8");
+      });
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        resolve({ code, stdout });
+      });
+
+      child.stdin.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 100,
+          method: "tools/call",
+          params: { name: "export_wrapped_story", arguments: { year: 2026, outputPath: outHtml, theme: "cobalt" } },
+        }) + "\n"
+      );
+    });
+    assert.equal(exportResult.code, 0);
+    const exportedHtml = fs.readFileSync(outHtml, "utf8");
+    assert.ok(exportedHtml.includes('data-theme="cobalt"'));
+    assert.ok(exportedHtml.includes('id="confetti-canvas"'));
   } finally {
     await fsp.rm(home, { recursive: true, force: true });
   }

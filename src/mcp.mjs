@@ -19,6 +19,7 @@ const TOOLS = [
           items: { type: "string" },
           description: "Subset of agents: agy, claude, codex, opencode, gemini, cline, cursor, aider",
         },
+        userName: { type: "string", description: "Optional founder/company name shown on 3D employee badges." },
         anonymous: { type: "boolean", description: "Hash project labels for privacy." },
       },
       additionalProperties: false,
@@ -41,7 +42,7 @@ const TOOLS = [
   {
     name: "export_wrapped_story",
     description:
-      "Render a self-contained offline 6-slide interactive HTML story (Dark/Light mode + PNG poster export) to a local file.",
+      "Render a self-contained offline 6-slide Spotify-style interactive HTML story (default Light Electric Cobalt Blue & White with kinetic motion, theme switcher, and 1200x630 PNG poster export) to a local file.",
     inputSchema: {
       type: "object",
       properties: {
@@ -49,6 +50,12 @@ const TOOLS = [
         days: { type: "integer" },
         agents: { type: "array", items: { type: "string" } },
         outputPath: { type: "string", description: "Target local HTML file path." },
+        theme: {
+          type: "string",
+          enum: ["cobalt", "minimal", "obsidian", "emerald"],
+          description: "Story color theme preset (default: cobalt — high-contrast Electric Blue & White).",
+        },
+        userName: { type: "string", description: "Optional founder/company name shown on the 3D employee badges." },
         anonymous: { type: "boolean" },
       },
       additionalProperties: false,
@@ -74,9 +81,10 @@ async function runWrappedQuery(args = {}) {
   const year = typeof args.year === "number" ? args.year : undefined;
   const days = typeof args.days === "number" ? args.days : undefined;
   const agents = Array.isArray(args.agents) ? args.agents.map(String) : undefined;
+  const userName = typeof args.userName === "string" ? args.userName : undefined;
   const anonymous = Boolean(args.anonymous);
 
-  const collected = await collectAllTurns({ year, days, agents, anonymous });
+  const collected = await collectAllTurns({ year, days, agents, userName, anonymous });
   return computeWrappedSummary(collected.turns, collected);
 }
 
@@ -114,8 +122,9 @@ async function handleToolCall(name, args) {
         ? args.outputPath.trim()
         : `tai-wrapped-${s.periodLabel.replace(/[^a-zA-Z0-9_-]+/g, "-")}.html`
     );
+    const theme = typeof args?.theme === "string" ? args.theme.trim().toLowerCase() : "cobalt";
     await fsp.mkdir(path.dirname(outPath), { recursive: true });
-    await fsp.writeFile(outPath, renderWrappedHtml(s), "utf8");
+    await fsp.writeFile(outPath, renderWrappedHtml(s, { theme }), "utf8");
     return {
       content: [
         {
@@ -139,7 +148,7 @@ async function handleToolCall(name, args) {
   throw new Error(`Unknown tool: ${name}`);
 }
 
-export function startMcpServer({ version = "0.1.1" } = {}) {
+export function startMcpServer({ version = "0.3.0" } = {}) {
   let buffer = Buffer.alloc(0);
   let preferContentLength = false;
   let stdinEnded = false;

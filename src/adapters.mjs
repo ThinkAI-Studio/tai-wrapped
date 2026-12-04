@@ -543,6 +543,31 @@ export function collectGitStats({ cwd = process.cwd(), sinceIso }) {
   }
 }
 
+export function detectUserName({ userName, cwd = process.cwd(), anonymous = false } = {}) {
+  if (anonymous) return "Builder";
+  if (typeof userName === "string" && userName.trim()) {
+    return userName.trim().slice(0, 32);
+  }
+  try {
+    const gitName = execFileSync("git", ["config", "user.name"], {
+      cwd,
+      timeout: 1000,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (gitName) return gitName.slice(0, 32);
+  } catch {
+    // ignore git config absence
+  }
+  try {
+    const info = os.userInfo();
+    if (info?.username) return info.username.slice(0, 32);
+  } catch {
+    // ignore os userInfo errors
+  }
+  return "Builder";
+}
+
 export async function collectAllTurns(options = {}) {
   const homeDir = options.homeDir || os.homedir();
   const cwd = options.cwd || process.cwd();
@@ -590,6 +615,7 @@ export async function collectAllTurns(options = {}) {
     cwd,
     sinceIso: sinceMs !== null ? new Date(sinceMs).toISOString() : undefined,
   });
+  const userName = detectUserName({ userName: options.userName, cwd, anonymous });
 
-  return { turns: allTurns, detectedAgents, gitCommits, periodLabel };
+  return { turns: allTurns, detectedAgents, gitCommits, periodLabel, userName };
 }

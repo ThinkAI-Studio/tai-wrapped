@@ -1,6 +1,6 @@
 {
   "name": "tai-wrapped",
-  "version": "0.1.1",
+  "version": "0.3.0",
   "description": "Local-first Spotify Wrapped CLI & MCP server for AI coding agents (Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, Cline, Cursor, Aider).",
   "type": "module",
   "license": "MIT",
