@@ -52,7 +52,7 @@ function renderLanyardBadge({
   return `<div class="lanyard-unit k-in" style="--i:${delayIdx}">
     <div class="lanyard-straps" aria-hidden="true">
       <div class="strap strap-left"><span>THINKAI · 2026</span></div>
-      <div class="strap strap-right"><span>2026 · WRAPPED</span></div>
+      <div class="strap strap-right"><span>WORK LEDGER · 2026</span></div>
       <div class="strap-clip"></div>
     </div>
     <div class="id-badge-3d" data-tilt-badge>
@@ -388,7 +388,7 @@ export function renderWrappedHtml(summary, options = {}) {
     transition:background .3s ease;
   }
 
-  /* Top Gumroad Control Toolbar */
+  /* Top ThinkAI Studio Control Toolbar */
   .toolbar{
     width:100%;
     max-width:1020px;
@@ -488,7 +488,7 @@ export function renderWrappedHtml(summary, options = {}) {
     border-radius:6px;
   }
 
-  /* iPhone 18 Pro Max Model */
+  /* Mobile Model */
   .iphone-status,.iphone-home{display:none}
   html[data-device="mobile"] .monitor-shell{width:100%;max-width:402px}
   html[data-device="mobile"] .device-frame{
@@ -748,74 +748,59 @@ export function renderWrappedHtml(summary, options = {}) {
   html[data-device="mobile"] .lanyard-straps{width:64px;height:24px}
   .strap{
     position:absolute;top:-6px;width:16px;height:38px;
-    background:linear-gradient(180deg,#252834 0%,#3c4152 100%);
-    border-left:1px solid rgba(255,255,255,.14);border-right:1px solid rgba(255,255,255,.14);
+    background:repeating-linear-gradient(90deg,#6B7250 0 2px,#818a60 2px 4px);
+    border-left:1px solid #1C1917;border-right:1px solid #1C1917;
     overflow:hidden;display:flex;align-items:center;justify-content:center;
   }
-  .strap span{font-family:ui-monospace,monospace;font-size:4px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55);white-space:nowrap;transform:rotate(90deg)}
+  .strap span{font-family:ui-monospace,monospace;font-size:4px;font-weight:800;letter-spacing:.1em;color:#F4EDE4;white-space:nowrap;transform:rotate(90deg)}
   .strap-left{left:14px;transform:rotate(-20deg)}
   .strap-right{right:14px;transform:rotate(20deg)}
   html[data-device="mobile"] .strap{width:11px;height:26px}
   html[data-device="mobile"] .strap-left{left:10px}
   html[data-device="mobile"] .strap-right{right:10px}
   .strap-clip{
-    position:absolute;bottom:-3px;width:40px;height:13px;border-radius:4px;
-    background:linear-gradient(180deg,#e2e8f0 0%,#94a3b8 55%,#475569 100%);
-    border:1px solid rgba(255,255,255,.4);z-index:2;
-    box-shadow:0 3px 8px rgba(0,0,0,.6);
+    position:absolute;bottom:-3px;width:40px;height:13px;border-radius:2px;
+    background:linear-gradient(180deg,#E3C48B 0%,#B08A4A 55%,#8A6A34 100%);
+    border:2px solid #1C1917;z-index:2;
   }
   html[data-device="mobile"] .strap-clip{width:28px;height:9px}
 
   .id-badge-3d{
-    position:relative;
-    width:100%;
-    border-radius:14px;
-    padding:16px 14px 14px;
-    color:#e2e8f0;
-    background:linear-gradient(150deg,rgba(255,255,255,.12) 0%,rgba(28,32,44,.78) 38%,rgba(12,14,20,.92) 100%);
-    border:1.5px solid rgba(255,255,255,.26);
-    box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -2px 6px rgba(255,255,255,.12),0 18px 34px rgba(0,0,0,.65);
-    overflow:hidden;
-    transform-style:preserve-3d;
-    transition:transform .16s ease-out;
-    display:flex;
-    flex-direction:column;
-    gap:7px;
-    cursor:pointer;
+    position:relative;width:100%;border-radius:12px;padding:16px 14px 14px;color:#1C1917;
+    background:linear-gradient(178deg,#FBF6EE 0%,#F4EDE4 52%,#EADFCD 100%);
+    border:2px solid #1C1917;box-shadow:4px 4px 0 #1C1917,inset 0 1px 0 rgba(255,255,255,.7);
+    overflow:hidden;transform-style:preserve-3d;transition:transform .16s ease-out;
+    display:flex;flex-direction:column;gap:7px;cursor:pointer;
   }
-  html[data-device="mobile"] .id-badge-3d{padding:11px 9px 10px;border-radius:11px;gap:5px}
-  .badge-specular{
-    position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(circle at var(--gx,50%) var(--gy,28%),rgba(255,255,255,.24),transparent 58%);
-  }
-  .badge-hairline{position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(255,255,255,.22);pointer-events:none}
-  .badge-punch{width:44px;height:9px;border-radius:99px;background:#040508;border:1px solid rgba(255,255,255,.2);margin:0 auto 2px;box-shadow:inset 0 2px 3px rgba(0,0,0,.9)}
+  html[data-device="mobile"] .id-badge-3d{padding:11px 9px 10px;border-radius:9px;gap:5px}
+  .badge-specular{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(28,25,23,.14) .55px,transparent .65px);background-size:3px 3px;opacity:.42}
+  .badge-hairline{display:none}
+  .badge-punch{width:44px;height:9px;border-radius:99px;background:#1C1917;margin:0 auto 2px;box-shadow:inset 0 1px 2px rgba(255,255,255,.35)}
   html[data-device="mobile"] .badge-punch{width:30px;height:6px}
-  .badge-wm{position:absolute;right:8px;bottom:56px;font-size:94px;font-weight:900;line-height:.8;color:rgba(255,255,255,.05);pointer-events:none;user-select:none}
+  .badge-wm{position:absolute;right:8px;bottom:56px;font-size:94px;font-weight:900;line-height:.8;color:rgba(28,25,23,.06);pointer-events:none;user-select:none}
   html[data-device="mobile"] .badge-wm{font-size:62px;bottom:42px}
-
   .badge-top{display:flex;align-items:center;justify-content:space-between;gap:4px;font-family:ui-monospace,monospace;font-size:10px;font-weight:800;letter-spacing:.08em}
   html[data-device="mobile"] .badge-top{font-size:8px}
-  .badge-brand{display:inline-flex;align-items:center;gap:5px;color:#ffffff}
-  .badge-mark{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffffff,#70D6FF);display:inline-block}
-  .badge-no{color:rgba(226,232,240,.65);font-size:9px}
-  .badge-sub{font-family:ui-monospace,monospace;font-size:8px;letter-spacing:.12em;color:rgba(226,232,240,.65)}
+  .badge-brand{display:inline-flex;align-items:center;gap:5px;color:#1C1917}
+  .badge-mark{width:8px;height:8px;background:#B4553A;border:1.5px solid #1C1917;display:inline-block}
+  .badge-no{color:rgba(28,25,23,.62);font-size:9px}
+  .badge-sub{font-family:ui-monospace,monospace;font-size:8px;letter-spacing:.12em;color:rgba(28,25,23,.68)}
   html[data-device="mobile"] .badge-sub{font-size:7px}
   .badge-hero-gap{height:22px}
   html[data-device="mobile"] .badge-hero-gap{height:10px}
   .badge-meta-mid{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px;font-family:ui-monospace,monospace}
-  .badge-host{font-size:9px;letter-spacing:.08em;color:#f1f5f9}
-  .badge-role-box{margin-top:4px;display:inline-block;padding:3px 7px;border:1px solid rgba(255,255,255,.35);border-radius:4px;font-size:8px;letter-spacing:.1em;color:#ffffff;font-weight:700}
-  .badge-track{font-size:8px;color:rgba(226,232,240,.7);letter-spacing:.06em}
-  html[data-device="mobile"] .badge-host,html[data-device="mobile"] .badge-track,html[data-device="mobile"] .badge-role-box{font-size:7px}
-  .badge-bottom{padding-top:8px;border-top:1px solid rgba(255,255,255,.12);font-family:ui-monospace,monospace;display:flex;flex-direction:column;gap:4px}
+  .badge-host{font-size:9px;letter-spacing:.08em;color:#1C1917}
+  .badge-role-box{margin-top:4px;display:inline-block;padding:3px 7px;border:1.5px solid #1C1917;background:#B4553A;color:#F4EDE4;font-size:8px;letter-spacing:.1em;font-weight:700;box-shadow:1.5px 1.5px 0 #1C1917}
+  .badge-track{font-size:8px;color:rgba(28,25,23,.78);letter-spacing:.06em;overflow-wrap:anywhere}
+  html[data-device="mobile"] .badge-host,html[data-device="mobile"] .badge-track,html[data-device="mobile"] .badge-role-box{font-size:6.5px}
+  .badge-bottom{padding-top:8px;border-top:2px dashed rgba(28,25,23,.4);font-family:ui-monospace,monospace;display:flex;flex-direction:column;gap:4px}
   .badge-bar-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .badge-barcode{width:92px;height:20px;color:rgba(226,232,240,.85)}
-  html[data-device="mobile"] .badge-barcode{width:64px;height:14px}
-  .badge-admit{font-size:8px;letter-spacing:.12em;color:rgba(226,232,240,.75)}
-  .badge-code{font-size:8px;letter-spacing:.14em;color:rgba(226,232,240,.5)}
-  .badge-foot{font-size:7px;letter-spacing:.14em;color:rgba(226,232,240,.6);text-align:center;padding-top:2px}
-  html[data-device="mobile"] .badge-admit,html[data-device="mobile"] .badge-code,html[data-device="mobile"] .badge-foot{font-size:6.5px}
+  .badge-barcode{width:92px;height:20px;color:rgba(28,25,23,.82)}
+  html[data-device="mobile"] .badge-barcode{width:58px;height:13px}
+  .badge-admit{font-size:8px;letter-spacing:.12em;color:rgba(28,25,23,.75)}
+  .badge-code{font-size:8px;letter-spacing:.14em;color:rgba(28,25,23,.6)}
+  .badge-foot{font-size:7px;letter-spacing:.08em;color:rgba(28,25,23,.68);text-align:center;padding-top:2px;overflow-wrap:anywhere}
+  html[data-device="mobile"] .badge-admit,html[data-device="mobile"] .badge-code,html[data-device="mobile"] .badge-foot{font-size:6px}
 
   /* Bottom Navigation Inside Frame */
   .poster-actions,.nav-left,.nav-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -857,8 +842,8 @@ export function renderWrappedHtml(summary, options = {}) {
       <span>TAI-WRAPPED ${escapeHtml(s.periodLabel)} · ${escapeHtml(bestEmployee)} + ${escapeHtml(userName.toUpperCase())}</span>
     </div>
     <div class="pill-row">
-      <button type="button" class="gum-pill active" data-set-device="desktop">Desktop Monitor</button>
-      <button type="button" class="gum-pill" data-set-device="mobile">iPhone 18 Pro Max</button>
+      <button type="button" class="gum-pill active" data-set-device="desktop">Desktop</button>
+      <button type="button" class="gum-pill" data-set-device="mobile">Mobile</button>
       <span aria-hidden="true">|</span>
       <button type="button" class="gum-pill${initialTheme === "cobalt" ? " active" : ""}" data-set-theme="cobalt">Cobalt Light</button>
       <button type="button" class="gum-pill${initialTheme === "minimal" ? " active" : ""}" data-set-theme="minimal">Paper</button>
@@ -906,7 +891,7 @@ export function renderWrappedHtml(summary, options = {}) {
         <div class="iphone-home" aria-hidden="true"></div>
         <div class="monitor-chin" aria-hidden="true">
           <span>TAI-WRAPPED STUDIO DISPLAY</span>
-          <span>GUMROAD · NEO-BRUTAL EDITION</span>
+          <span>NEO-RUSTIC · HANDMADE EDITION</span>
         </div>
       </div>
 
@@ -1114,7 +1099,7 @@ export function renderWrappedHtml(summary, options = {}) {
 
     ctx.fillStyle = p.accent;
     ctx.font = "900 18px monospace";
-    ctx.fillText("THINKAI :: TAI-WRAPPED " + summary.periodLabel + " · GUMROAD EDITION", 64, 86);
+    ctx.fillText("THINKAI :: TAI-WRAPPED " + summary.periodLabel + " · WORK LEDGER", 64, 86);
 
     ctx.fillStyle = p.fg;
     ctx.font = "900 50px sans-serif";
